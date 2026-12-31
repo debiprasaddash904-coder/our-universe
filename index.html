@@ -95,7 +95,7 @@ nav button{pointer-events:auto}
 #reasons::-webkit-scrollbar{display:none}
 #reasons li{padding:10px 4px;line-height:1.54;border-bottom:1px solid rgba(255,224,238,.18)}
 #reasons li::marker{color:var(--gold-bright);font-weight:500}
-#letter{max-height:70vh;overflow-y:auto;white-space:pre-line;text-align:left;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.5rem;line-height:1.72;background:linear-gradient(155deg,rgba(255,248,236,.16),rgba(255,214,165,.05));border-color:rgba(255,214,165,.36);box-shadow:0 28px 64px rgba(0,0,0,.54),0 0 42px rgba(255,214,165,.1),inset 0 1px 0 rgba(255,242,214,.35)}
+  #letter{max-height:70vh;overflow-y:auto;white-space:pre-line;text-align:left;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.5rem;line-height:1.72;background:linear-gradient(155deg,rgba(255,248,236,.16),rgba(255,214,165,.05));border-color:rgba(255,214,165,.36);box-shadow:0 28px 64px rgba(0,0,0,.54),0 0 42px rgba(255,214,165,.1),inset 0 1px 0 rgba(255,242,214,.35)}
 #no,.dodger{position:relative;background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--rose);box-shadow:none;transition:left .25s,top .25s}
 #fw{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
 </style>
@@ -168,3 +168,150 @@ page(el('h2','Then and now'),box('ba',photo(C.after),top_,line),range);
 // reasons
 const list=el('ol');list.id='reasons';
 const reasonPage=page(el('h2','Reasons why I love you'),el('p','👇 Scroll down, there are more','scrollhint'),list);
+list.append(...C.reasons.map(t=>el('li',t)));
+
+// quiz
+const ans=el('input');ans.placeholder='Your answer';const res=el('p'),reward=box('polaroid',photo(C.quizPhoto));reward.style.display='none';
+const no2=button('No',()=>dodge(),'dodger');
+function dodge(){no2.style.left=(Math.random()*200-100)+'px';no2.style.top=(Math.random()*160-80)+'px'}
+no2.onpointerenter=dodge;
+page(el('h2','There is a question for you'),el('p','Are you ready? 💗'),button('Yes 💖',()=>go(1)),no2);
+page(el('h2','Do you remember?'),el('p',C.question),ans,button('Check',()=>{
+ const ok=ans.value.toLowerCase().includes(C.answer.toLowerCase());
+ res.textContent=ok?'Correct! You remember 🥹':'Try again 😏';reward.style.display=ok?'':'none';
+}),res,reward);
+
+// sky of us (heart constellation)
+const modal=box(''),frame=box('frame');modal.id='modal';modal.append(frame);document.body.append(modal);
+const closeStar=()=>modal.classList.remove('open');
+function openStar([file,title,text]){
+ frame.replaceChildren(button('✕',closeStar,'close'),photo(file),el('h3',title),el('p',text));
+ modal.classList.add('open');
+}
+modal.onclick=e=>{if(e.target===modal)closeStar()};
+
+const sky=box('');sky.id='sky';
+const memory=el('p','Tap the glowing star ✨','glass');
+const skyHeartFill=box('');skyHeartFill.id='skyHeartFill';
+const skyHeartWrap=box('',photo(C.heartPhoto));skyHeartWrap.id='skyHeartWrap';
+const skyWave=box('');skyWave.id='skyWave';
+skyHeartFill.append(skyHeartWrap,skyWave);
+const heartHit=button('',()=>{openStar([C.heartPhoto,'Us, Forever 💗','Every star led straight to you.'])},'heart-hit');
+const skySvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+skySvg.id='skySvg';skySvg.setAttribute('viewBox','0 0 100 100');skySvg.setAttribute('preserveAspectRatio','none');
+sky.append(skyHeartFill,heartHit,skySvg);
+
+const spots=[[50,30],[32,14],[14,34],[26,60],[50,84],[74,60],[86,34],[68,14]];
+const lines=[];
+for(let i=0;i<spots.length;i++){
+ const [x1,y1]=spots[i],[x2,y2]=spots[(i+1)%spots.length];
+ const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+ ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
+ ln.setAttribute('class','c-line');
+ skySvg.append(ln);lines.push(ln);
+}
+
+let expectedStar=0;
+const starBtns=[];
+C.stars.forEach((m,i)=>{
+ const [x,y]=spots[i%spots.length];
+ const st=el('button','★','star'+(i===0?' next-star':''));
+ st.type='button';
+ st.style.left=x+'%';st.style.top=y+'%';
+ const activate=e=>{
+   e.stopPropagation();
+   if(e.cancelable)e.preventDefault();
+   if(i<expectedStar){
+     openStar(m);
+     return;
+   }
+   if(i!==expectedStar){
+     memory.textContent='Tap the glowing star first ✨';
+     return;
+   }
+   st.classList.remove('next-star');
+   st.classList.add('lit');
+   openStar(m);
+   expectedStar++;
+   const pct=Math.max(0,84-(expectedStar/C.stars.length)*70);
+   const nextTop=expectedStar>=C.stars.length?0:pct;
+   skyHeartWrap.style.clipPath=`inset(${nextTop}% 0 0 0)`;
+   skyWave.style.top=`${nextTop}%`;
+   skyWave.classList.toggle('show',expectedStar>0&&expectedStar<C.stars.length);
+   if(expectedStar>1)lines[expectedStar-2].classList.add('on');
+   if(expectedStar<starBtns.length){
+     starBtns[expectedStar].classList.add('next-star');
+     memory.textContent=`${expectedStar} / ${C.stars.length} stars lit ✨`;
+   }else{
+     lines[lines.length-1].classList.add('on');
+     skyHeartFill.classList.add('ready');
+     heartHit.classList.add('ready');
+     memory.textContent='Our heart is complete! Tap the heart or any star anytime 💗';
+     done(sky);
+   }
+ };
+ st.addEventListener('pointerdown',activate);
+ starBtns.push(st);
+ sky.append(st);
+});
+page(el('h2','Sky of us'),sky,memory);
+
+// voice & letter
+const voice=el('audio');voice.controls=true;voice.src='voice.mp3';voice.onplay=()=>$('song').pause();
+page(el('h2','Listen to me'),voice);
+const letter=el('p',C.letter,'glass');letter.id='letter';page(letter);
+
+// last screen
+const ask=el('h2','Will you be mine in 2027 too?');
+const yes=button('Yes 💍',()=>{ask.textContent='Yay! Forever it is ❤️';yes.remove();no.remove();fireworks()});
+const no=button('No',()=>run());no.id='no';
+function run(){no.style.left=(Math.random()*180-90)+'px';no.style.top=(Math.random()*120-60)+'px'}
+no.onpointerenter=run;
+page(ask,yes,no);
+
+const pages=[...$('pages').children];let cur=0;
+function go(step){cur=Math.max(0,Math.min(pages.length-1,cur+step));pages.forEach((p,i)=>p.classList.toggle('show',i===cur));scrollTo(0,0);refresh();autoDone()}
+
+// Next appears only after a stage is finished
+function refresh(){
+ const p=pages[cur],isLock=p.contains(pass);
+ $('back').style.display=isLock||cur===0?'none':'';
+ $('next').style.display=!isLock&&p.dataset.done&&cur<pages.length-1?'':'none';
+ $('next').style.marginLeft='auto';
+}
+function done(node){node.closest('section').dataset.done=1;refresh()}
+let wait=null;
+function autoDone(){
+ clearTimeout(wait);const p=pages[cur];
+ if(!p.dataset.done&&p.dataset.auto)wait=setTimeout(()=>done(p),+p.dataset.auto);
+}
+$('back').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+const has=t=>pages.find(p=>p.querySelector(t));
+const titled=t=>pages.find(p=>p.querySelector('h1,h2')?.textContent===t);
+const every=(p,test)=>p.addEventListener('click',()=>{const all=[...p.querySelectorAll('.list button,.star')];if(all.every(test))done(p)});
+
+// stages she only looks at
+pages.forEach(p=>{if(!p.querySelector('button,input,audio,canvas,ol'))p.dataset.auto=1500});
+has('#letter').dataset.auto=4000;
+reasonPage.dataset.auto=1500;
+// stages she has to finish
+range.addEventListener('input',()=>done(range));
+let tries=0;ans.closest('section').addEventListener('click',e=>{
+ if(e.target.textContent==='Check'&&(res.textContent.startsWith('Correct')||++tries>=3))done(res)});
+voice.addEventListener('ended',()=>done(voice));voice.addEventListener('pause',()=>done(voice));voice.addEventListener('error',()=>done(voice));
+go(0);
+
+// night sky
+for(let i=0;i<110;i++){const d=el('i'),z=Math.random()*2+1;d.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;width:${z}px;height:${z}px;animation-delay:${Math.random()*3}s`;$('night').append(d)}
+
+function fireworks(){
+ const c=$('fw'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;let p=[],f=0;
+ (function loop(){
+  if(f<200&&f%25===0){const a=Math.random()*c.width,b=Math.random()*c.height*.5,h=Math.random()*60+320;for(let i=0;i<60;i++){const t=Math.random()*7,v=Math.random()*4+1;p.push({x:a,y:b,dx:Math.cos(t)*v,dy:Math.sin(t)*v,l:60,h})}}
+  x.clearRect(0,0,c.width,c.height);
+  p=p.filter(q=>q.l-->0);p.forEach(q=>{q.x+=q.dx;q.y+=q.dy+=.04;x.fillStyle=`hsl(${q.h} 100% 70%)`;x.fillRect(q.x,q.y,3,3)});
+  if(f++<280)requestAnimationFrame(loop);else x.clearRect(0,0,c.width,c.height);
+ })();
+}
+</script>
+</body>
